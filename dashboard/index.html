@@ -1,115 +1,125 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Launch Radar · radar-8</title>
+<title>Token Radar — pre-token protocols ranked by implied value</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <div class="mark">R8</div>
+    <div class="mark" aria-hidden="true"></div>
     <div>
-      <h1>Token Launch Radar</h1>
-      <p class="sub">Pre-token protocols ranked by implied token value · snapshot <span id="asof"></span></p>
+      <h1>Token Radar</h1>
+      <p class="sub">Pre-token protocols ranked by what a token could be worth if the record stayed as it is. <span id="asof"></span></p>
     </div>
   </div>
-  <div class="acct" id="acct"></div>
+  <div class="headmeta">
+    <div><span class="k">Model</span><span class="v" id="modelName">radar-8</span></div>
+    <div><span class="k">LOO Spearman</span><span class="v" id="headSpearman">—</span></div>
+    <div><span class="k">Ranked</span><span class="v" id="headRows">—</span></div>
+  </div>
 </header>
 
+<section class="strip" id="evidenceStrip" aria-label="Model evidence"></section>
+<section class="accounting" id="accountingBar" aria-label="Snapshot accounting"></section>
+
+<section class="panels">
+  <div class="panel" id="ablationPanel"></div>
+  <div class="panel" id="howtoPanel"></div>
+</section>
+
 <nav class="tabs" role="tablist">
-  <button data-tab="board" class="tab active">Board</button>
-  <button data-tab="live" class="tab">Live <span id="liveCount"></span></button>
-  <button data-tab="aside" class="tab">Set aside <span id="asideCount"></span></button>
-  <button data-tab="model" class="tab">Model</button>
+  <button class="tab active" data-tab="board" role="tab">Board</button>
+  <button class="tab" data-tab="live" role="tab">Live tokens</button>
+  <button class="tab" data-tab="aside" role="tab">Set aside</button>
+  <button class="tab" data-tab="model" role="tab">Model</button>
+  <span class="tabspacer"></span>
+  <button class="ghost" id="csvBtn" type="button">Download CSV</button>
 </nav>
 
 <main>
-  <section id="view-board" class="view">
-    <div id="evidenceStrip" class="evidence" aria-label="Model validation evidence"></div>
-    <div id="acctLine" class="acctline"></div>
-    <div class="validgrid">
-      <div class="vcard"><h3>Terms kept? LOO ablation (drop one group, refit all 128 folds)</h3><div id="ablationBox"></div></div>
-      <div class="vcard"><h3>How to read this board</h3><div id="readBox" class="readbox"></div></div>
+  <section id="tab-board" class="tabpage active">
+    <div class="filters">
+      <label>Verdict
+        <select id="fVerdict">
+          <option value="">All verdicts</option>
+          <option value="farm">Farm now</option>
+          <option value="marginal">Marginal</option>
+          <option value="skip">Skip</option>
+        </select>
+      </label>
+      <label>Tier
+        <select id="fTier">
+          <option value="">All tiers</option>
+          <option value="watchlist">Watchlist</option>
+          <option value="adjacent">Adjacent</option>
+          <option value="early">Early</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="fCategory"><option value="">All categories</option></select>
+      </label>
+      <label class="grow">Search
+        <input id="fSearch" type="search" placeholder="name or slug">
+      </label>
+      <label>Sort
+        <select id="fSort">
+          <option value="rank">Rank</option>
+          <option value="tvl">TVL</option>
+          <option value="change">7d change</option>
+          <option value="score">Verdict score</option>
+          <option value="odds">Token odds</option>
+        </select>
+      </label>
+      <span class="count" id="rowCount"></span>
     </div>
-    <div class="controls">
-      <input id="q" type="search" placeholder="Search name or slug">
-      <select id="catFilter"><option value="">All categories</option></select>
-      <select id="tierFilter">
-        <option value="">All tiers</option>
-        <option value="watchlist">Watchlist</option>
-        <option value="adjacent">Adjacent</option>
-        <option value="early">Early</option>
-      </select>
-      <select id="verdictFilter">
-        <option value="">All verdicts</option>
-        <option value="farm">Farm now</option>
-        <option value="marginal">Marginal</option>
-        <option value="skip">Skip</option>
-      </select>
-      <label class="chk"><input type="checkbox" id="ethOnly"> Ethereum-first only</label>
-      <label class="chk"><input type="checkbox" id="ageOnly"> Age premium only</label>
-      <select id="sortBy">
-        <option value="rank">Sort: rank</option>
-        <option value="tvl">Sort: TVL</option>
-        <option value="age">Sort: age</option>
-        <option value="change">Sort: 7d change</option>
-        <option value="band">Sort: band width</option>
-      </select>
-      <span class="count" id="boardCount"></span>
-      <button id="csvBtn" class="toolbtn" type="button">Download CSV</button>
-    </div>
-    <div id="summaryStrip" class="summary" aria-live="polite"></div>
-    <div id="compareBar" class="compare hidden" aria-label="Pinned protocol comparison"></div>
     <div class="tablewrap">
-      <table id="board">
-        <thead><tr>
-          <th>#</th><th>Verdict</th><th>Protocol</th><th class="num">TVL</th>
-          <th class="num">Implied value</th><th>Value band (p8-p92, log scale)</th>
-          <th class="num">Farm outlay</th><th class="num">7d</th><th class="num">Age</th><th>Compare</th>
-        </tr></thead>
+      <table id="boardTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Verdict</th><th>Protocol</th><th class="num">TVL</th>
+            <th class="num">Implied value</th><th>Band p8–p92</th><th class="num">Farm outlay</th>
+            <th class="num">7d</th><th class="num">Age</th><th class="num">Odds</th><th></th>
+          </tr>
+        </thead>
         <tbody id="boardBody"></tbody>
       </table>
     </div>
-    <p class="note">Implied value is this entry's claim for what a token would be worth if the protocol's record stayed as it is. It is not a prediction that a token will launch. Click a row for the build-up and the farm plan.</p>
+    <p class="note">Implied value is this entry's own estimate of what a token would be worth if the protocol's record stayed as it is. It is not a prediction that a token will be issued. A protocol records no token on DefiLlama; that is not proof it has none.</p>
   </section>
 
-  <section id="view-live" class="view hidden">
-    <div class="controls">
-      <input id="liveQ" type="search" placeholder="Search live protocols">
-      <label class="chk"><input type="checkbox" id="pricedOnly"> Priced only (trains the model)</label>
-      <span class="count" id="liveShowing"></span>
-    </div>
+  <section id="tab-live" class="tabpage">
+    <p class="note" id="liveNote"></p>
     <div class="tablewrap"><table>
-      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">mcap/TVL</th><th>Status</th></tr></thead>
+      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th>Priced in fit</th></tr></thead>
       <tbody id="liveBody"></tbody>
     </table></div>
-    <p class="note">These protocols already record a token, so the radar does not rank them. The priced ones are the training set the value model learns from.</p>
   </section>
 
-  <section id="view-aside" class="view hidden">
-    <div class="controls">
-      <input id="asideQ" type="search" placeholder="Search set-aside protocols">
-      <select id="asideReason"><option value="">All reasons</option></select>
-      <span class="count" id="asideShowing"></span>
-    </div>
+  <section id="tab-aside" class="tabpage">
+    <p class="note">Pre-token protocols the radar sets aside instead of ranking: wrapped or staked products of tokens that already trade, versioned pools of another protocol, exchange products, and category classes whose token would belong to someone else.</p>
     <div class="tablewrap"><table>
-      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why set aside</th></tr></thead>
+      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Reason</th></tr></thead>
       <tbody id="asideBody"></tbody>
     </table></div>
-    <p class="note">No token is recorded for these, but each fails a clean-subject screen: a wrapped or staked product of a token that already trades, a version of a live protocol, an exchange's own product, or a bridge / liquid-staking / CEX class. Ranking them would double-count a token that exists.</p>
   </section>
 
-  <section id="view-model" class="view hidden">
-    <div id="modelBody"></div>
+  <section id="tab-model" class="tabpage">
+    <div id="modelContent"></div>
   </section>
 </main>
 
-<aside id="drawer" class="drawer hidden" aria-label="Protocol detail">
-  <button id="drawerClose" class="close" aria-label="Close detail">×</button>
-  <div id="drawerBody"></div>
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <button class="close" id="drawerClose" type="button" aria-label="Close detail">×</button>
+  <div id="drawerContent"></div>
 </aside>
+<div id="scrim" class="scrim"></div>
+
+<footer>
+  <p>Built from the sealed DefiLlama snapshot only. Bands are p8–p92 leave-one-out residual bands per category. Verdict = 55% rank percentile + 25% band tightness + 20% momentum percentile; Farm now ≥ 0.70, Marginal ≥ 0.45.</p>
+</footer>
 
 <script src="../data.js"></script>
 <script src="app.js"></script>
